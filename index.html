@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee Attendance System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eaf0f8;
+      text-align: center;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px #aaa;
+    }
+    input, button {
+      width: 90%;
+      padding: 12px;
+      margin: 8px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .out { background: #dc3545; }
+    .excel { background: #198754; }
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Employee Attendance</h2>
+    <input type="text" id="name" placeholder="Employee Name" autocomplete="name">
+    <button onclick="dutyIn()">DUTY IN</button>
+    <button class="out" onclick="dutyOut()">DUTY OUT</button>
+    <div id="result" aria-live="polite"></div>
+    <h3>Attendance Records</h3>
+    <button class="excel" onclick="exportExcel()">DOWNLOAD EXCEL</button>
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Date</th><th>Duty In</th><th>Duty Out</th><th>Hours</th></tr>
+      </thead>
+      <tbody id="records"></tbody>
+    </table>
+  </div>
+  <script>
+    let inTime = null;
+    let employee = "";
+    let attendance = JSON.parse(localStorage.getItem("attendance") || "[]");
+
+    function saveData() {
+      localStorage.setItem("attendance", JSON.stringify(attendance));
+    }
+
+    function showRecords() {
+      const records = document.getElementById("records");
+      records.replaceChildren();
+      attendance.forEach(record => {
+        const row = document.createElement("tr");
+        [record.name, record.date, record.in, record.out, record.hours].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value ?? "");
+          row.appendChild(cell);
+        });
+        records.appendChild(row);
+      });
+    }
+
+    function dutyIn() {
+      const name = document.getElementById("name").value.trim();
+      if (!name) {
+        alert("Enter Employee Name");
+        return;
+      }
+      if (inTime) {
+        alert("Duty IN already recorded");
+        return;
+      }
+      employee = name;
+      inTime = new Date();
+      document.getElementById("result").textContent = "Duty IN: " + inTime.toLocaleTimeString();
+    }
+
+    function dutyOut() {
+      if (!inTime) {
+        alert("Please Duty IN First");
+        return;
+      }
+      const outTime = new Date();
+      const hours = (outTime - inTime) / 3600000;
+      attendance.push({
+        name: employee,
+        date: inTime.toLocaleDateString(),
+        in: inTime.toLocaleTimeString(),
+        out: outTime.toLocaleTimeString(),
+        hours: hours.toFixed(2)
+      });
+      saveData();
+      showRecords();
+      document.getElementById("result").textContent = "Attendance Saved Successfully!";
+      inTime = null;
+      employee = "";
+      document.getElementById("name").value = "";
+    }
+
+    function exportExcel() {
+      if (attendance.length === 0) {
+        alert("No Attendance Records");
+        return;
+      }
+      let csv = "\uFEFFEmployee Name,Date,Duty In,Duty Out,Working Hours\n";
+      attendance.forEach(record => {
+        const values = [record.name, record.date, record.in, record.out, record.hours];
+        csv += values.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",") + "\n";
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Employee_Attendance.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    showRecords();
+  </script>
+</body>
+</html>
